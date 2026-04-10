@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "Photo": {
+      "title": "Photo",
+      "description": "A photo uploaded for a specific date.",
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD format"
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Base64 encoded image data"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "comment": {
+          "type": "string",
+          "description": "Optional text comment for the photo"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "date",
+        "imageUrl",
+        "userId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/photos/{photoId}": {
+      "schema": "Photo",
+      "description": "Collection of photos uploaded by users."
+    }
+  }
+}

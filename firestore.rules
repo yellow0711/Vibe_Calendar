@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+    function isValidPhoto(data) {
+      return data.keys().hasAll(['date', 'imageUrl', 'userId', 'createdAt']) &&
+             data.date is string && data.date.size() == 10 &&
+             data.imageUrl is string && data.imageUrl.size() > 0 &&
+             data.userId == request.auth.uid &&
+             data.createdAt is timestamp &&
+             (!('comment' in data) || (data.comment is string && data.comment.size() < 1000));
+    }
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: photos
+    // Document ID: auto-generated
+    // Fields:
+    //   - date: string (required, YYYY-MM-DD)
+    //   - imageUrl: string (required, base64)
+    //   - userId: string (required, owner UID)
+    //   - comment: string (optional)
+    //   - createdAt: timestamp (required)
+
+    match /photos/{photoId} {
+      // Allow users to read their own photos
+      allow read: if isAuthenticated() && (resource == null || resource.data.userId == request.auth.uid);
+      // Allow users to create their own photos
+      allow create: if isAuthenticated() && isValidPhoto(request.resource.data);
+      // Allow users to delete their own photos
+      allow delete: if isAuthenticated() && isDocOwner();
+      // Allow users to update their own photos (only comment field)
+      allow update: if isAuthenticated() && isDocOwner() && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comment']) &&
+                    isValidPhoto(request.resource.data);
+    }
+  }
+}
